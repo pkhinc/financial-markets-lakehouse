@@ -1,0 +1,16 @@
+#Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+#Python
+.finance/
+
+#data
+data/eodhd_test/
+data/eodhd_test.zip
+
+financial_etf_history/data/historical_etfs/
+financial_etf_history/data/historical_etfs.zip
