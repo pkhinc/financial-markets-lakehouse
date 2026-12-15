@@ -10,14 +10,10 @@ from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
 from airflow.timetables.trigger import CronTriggerTimetable
 
-PROJECT_DIR = os.getenv(
-    "FINANCIAL_PROJECT_DIR", str(Path(__file__).resolve().parents[1])
-)
+PROJECT_DIR = os.getenv("FINANCIAL_PROJECT_DIR", str(Path(__file__).resolve().parents[1]))
 WARSAW = "Europe/Warsaw"
 # Manual runs in Airflow 3 can omit the logical date. Backfills must use the historical day.
-RUN_TIME = (
-    "(logical_date | default(none) or dag_run.start_date).astimezone(dag.timezone)"
-)
+RUN_TIME = "(logical_date | default(none) or dag_run.start_date).astimezone(dag.timezone)"
 
 with DAG(
     dag_id="eodhd_daily_pipeline",
@@ -73,17 +69,9 @@ with DAG(
     transform_silver = DatabricksRunNowOperator(
         task_id="transform_silver",
         databricks_conn_id="databricks_default",
-        job_name=os.getenv(
-            "EODHD_SILVER_JOB_NAME", "financial_markets_transform_silver"
-        ),
+        job_name=os.getenv("EODHD_SILVER_JOB_NAME", "financial_markets_transform_silver"),
         wait_for_termination=True,
         polling_period_seconds=30,
     )
 
-    (
-        extract_eodhd
-        >> upload_to_adls
-        >> sync_to_databricks
-        >> load_bronze
-        >> transform_silver
-    )
+    (extract_eodhd >> upload_to_adls >> sync_to_databricks >> load_bronze >> transform_silver)

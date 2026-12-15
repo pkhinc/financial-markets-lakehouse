@@ -26,9 +26,7 @@ def render_env(dag, logical_date=None, publication_date=None):
         "dag": dag,
         "params": {"publication_date": publication_date},
         "macros": SimpleNamespace(timedelta=timedelta),
-        "dag_run": SimpleNamespace(
-            start_date=pendulum.datetime(2026, 12, 8, 23, 30, tz="UTC")
-        ),
+        "dag_run": SimpleNamespace(start_date=pendulum.datetime(2026, 12, 8, 23, 30, tz="UTC")),
     }
     if logical_date:
         context.update(logical_date=logical_date, data_interval_end=logical_date)
@@ -95,17 +93,13 @@ class AirflowTests(unittest.TestCase):
     def test_historical_dates(self):
         day = pendulum.datetime(2026, 11, 18, 20, 30, tz="UTC")
         env = render_env(self.etf, day)
-        self.assertEqual(
-            (env["FROM_DATE"], env["TO_DATE"]), ("2026-11-11", "2026-11-18")
-        )
+        self.assertEqual((env["FROM_DATE"], env["TO_DATE"]), ("2026-11-11", "2026-11-18"))
         self.assertEqual(render_env(self.fx, day)["NBP_DATE"], "2026-11-18")
 
     def test_manual_runs_without_logical_date(self):
         # The run starts on 8 December in UTC and 9 December in Warsaw.
         env = render_env(self.etf)
-        self.assertEqual(
-            (env["FROM_DATE"], env["TO_DATE"]), ("2026-12-02", "2026-12-09")
-        )
+        self.assertEqual((env["FROM_DATE"], env["TO_DATE"]), ("2026-12-02", "2026-12-09"))
         self.assertEqual(render_env(self.fx)["NBP_DATE"], "2026-12-09")
         self.assertEqual(
             render_env(self.fx, publication_date="2026-12-01")["NBP_DATE"], "2026-12-01"
