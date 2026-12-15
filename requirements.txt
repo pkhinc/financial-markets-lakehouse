@@ -1,0 +1,6 @@
+azure-identity>=1.17,<2
+azure-storage-blob>=12.20,<13
+azure-storage-file-datalake>=12.15,<13
+databricks-sdk>=0.50,<1
+python-dotenv>=1,<2
+requests>=2.32,<3

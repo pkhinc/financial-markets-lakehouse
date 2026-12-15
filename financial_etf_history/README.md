@@ -37,6 +37,6 @@ W CSV znajdują się kolumny:
 - Porównaj nachodzący okres z już pobranymi CSV z darmowego EODHD (2025-10-20 do 2026-10-16). Weryfikuj daty, `open`, `close`, walutę, korekty splitów i źródła przed scaleniem.
 - Sposób użycia danych w publicznie dostępnej aplikacji Streamlit podlega prawom/licencjom dostawcy – prywatny projekt edukacyjny nie oznacza prawa do publicznej redystrybucji.
 
-## Co dalej?
+## Powiązanie z codziennym zasilaniem
 
-Po potwierdzeniu plików wdrożymy EODHD do **codziennych aktualizacji** (5 ETF-ów już przetestowano na koncie Free). Dla modelu prognozującego otwarcie na następnej sesji nie używaj `close` z dnia prognozy jako cechy – `close` z poprzedniej sesji jest dopuszczalny.
+Ten skrypt służy do pobrania historii z Yahoo Finance. [Osobny DAG EODHD](../dags/eodhd_daily_pipeline.py) pobiera bieżące notowania w dni robocze. Zanim połączysz dane z obu źródeł, porównaj symbole, waluty, daty i sposób korygowania cen. Pliki CSV z tej części projektu nie są automatycznie dołączane do tabeli Bronze.
