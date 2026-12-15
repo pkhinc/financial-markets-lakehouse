@@ -1,0 +1,43 @@
+[
+  {
+    "logical_date": "2026-12-14T12:00:00+00:00",
+    "type": "scheduled",
+    "state": "running"
+  },
+  {
+    "logical_date": "2026-12-11T12:00:00+00:00",
+    "type": "scheduled",
+    "state": "success",
+    "seconds": 84.93
+  },
+  {
+    "logical_date": "2026-12-10T19:43:48+00:00",
+    "type": "manual",
+    "state": "success",
+    "seconds": 75.15
+  },
+  {
+    "logical_date": "2026-12-10T12:00:00+00:00",
+    "type": "scheduled",
+    "state": "success",
+    "seconds": 1223.94
+  },
+  {
+    "logical_date": "2026-12-09T12:00:00+00:00",
+    "type": "scheduled",
+    "state": "success",
+    "seconds": 10.82
+  },
+  {
+    "logical_date": "2026-12-08T19:07:06+00:00",
+    "type": "manual",
+    "state": "success",
+    "seconds": 3.3
+  },
+  {
+    "logical_date": "2026-12-08T12:00:00+00:00",
+    "type": "scheduled",
+    "state": "success",
+    "seconds": 6.21
+  }
+]

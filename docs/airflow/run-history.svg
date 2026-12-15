@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="366" viewBox="0 0 1160 366" role="img" aria-labelledby="title description">
+<title id="title">Airflow run history, 5 November to 14 December 2026</title>
+<desc id="description">Weekday logical dates from an Airflow export. EODHD recorded 29 successful runs including six backfills. NBP recorded six successful runs. Each DAG still had one run marked running when exported.</desc>
+<rect width="1160" height="366" rx="16" fill="#F6F9FC"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="28" y="40" text-anchor="start" font-weight="700" font-size="25" fill="#102E48">Airflow run history</text>
+<text x="1130" y="38" text-anchor="end" font-weight="700" font-size="17" fill="#193F5C">35 successful   /   2 running at export</text>
+<text x="28" y="69" text-anchor="start" font-weight="400" font-size="16" fill="#455E71">Weekday logical dates in Warsaw time, 5 Nov – 14 Dec 2026</text>
+<path d="M28 84 L1132 84" stroke="#D3DFE8"/>
+<text x="184" y="108" text-anchor="start" font-weight="700" font-size="15" fill="#2B485E">November</text>
+<text x="193" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">5</text>
+<text x="227" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">6</text>
+<path d="M244 121 L244 296" stroke="#D3DFE8"/>
+<text x="261" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">9</text>
+<text x="295" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">10</text>
+<text x="329" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">11</text>
+<text x="363" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">12</text>
+<text x="397" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">13</text>
+<path d="M414 121 L414 296" stroke="#D3DFE8"/>
+<text x="431" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">16</text>
+<text x="465" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">17</text>
+<text x="499" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">18</text>
+<text x="533" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">19</text>
+<text x="567" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">20</text>
+<path d="M584 121 L584 296" stroke="#D3DFE8"/>
+<text x="601" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">23</text>
+<text x="635" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">24</text>
+<text x="669" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">25</text>
+<text x="703" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">26</text>
+<text x="737" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">27</text>
+<path d="M754 121 L754 296" stroke="#D3DFE8"/>
+<text x="771" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">30</text>
+<text x="796" y="108" text-anchor="start" font-weight="700" font-size="15" fill="#2B485E">December</text>
+<path d="M788 94 L788 296" stroke="#D3DFE8"/>
+<text x="805" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">1</text>
+<text x="839" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">2</text>
+<text x="873" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">3</text>
+<text x="907" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">4</text>
+<path d="M924 121 L924 296" stroke="#D3DFE8"/>
+<text x="941" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">7</text>
+<text x="975" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">8</text>
+<text x="1009" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">9</text>
+<text x="1043" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">10</text>
+<text x="1077" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">11</text>
+<path d="M1094 121 L1094 296" stroke="#D3DFE8"/>
+<text x="1111" y="137" text-anchor="middle" font-weight="400" font-size="14" fill="#455E71">14</text>
+<path d="M28 221 L1132 221" stroke="#D3DFE8"/>
+<text x="28" y="171" text-anchor="start" font-weight="700" font-size="16" fill="#102E48">EODHD</text>
+<text x="160" y="170" text-anchor="end" font-weight="400" font-size="14" fill="#455E71">Daily</text>
+<rect x="183" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="217" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="251" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="285" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="319" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="353" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="387" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="421" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<path d="M465 153 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<path d="M499 153 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<path d="M533 153 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<path d="M567 153 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<path d="M601 153 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<path d="M635 153 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<rect x="659" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="693" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="727" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="761" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="795" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="829" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="863" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="897" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="931" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="965" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="999" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="1033" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="1067" y="155" width="20" height="20" rx="5" fill="#03796B"/>
+<circle cx="1111" cy="165" r="9" stroke="#99510A" fill="#FFF2DC" stroke-width="2.5"/><path d="M1111 160 v5 l4 2" stroke="#99510A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<text x="160" y="204" text-anchor="end" font-weight="400" font-size="14" fill="#455E71">Manual</text>
+<circle cx="193" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="227" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="261" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="295" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="329" cy="199" r="10" fill="#7644AA"/>
+<circle cx="363" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="397" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="431" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="465" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="499" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="533" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="567" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="601" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="635" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="669" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="703" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="737" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="771" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="805" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="839" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="873" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="907" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="941" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="975" cy="199" r="10" fill="#7644AA"/>
+<circle cx="1009" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="1043" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="1077" cy="199" r="2.8" fill="#CFDAE3"/>
+<circle cx="1111" cy="199" r="2.8" fill="#CFDAE3"/>
+<text x="28" y="251" text-anchor="start" font-weight="700" font-size="16" fill="#102E48">NBP</text>
+<text x="160" y="250" text-anchor="end" font-weight="400" font-size="14" fill="#455E71">Daily</text>
+<circle cx="193" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="227" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="261" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="295" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="329" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="363" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="397" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="431" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="465" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="499" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="533" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="567" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="601" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="635" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="669" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="703" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="737" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="771" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="805" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="839" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="873" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="907" cy="245" r="2.8" fill="#CFDAE3"/>
+<circle cx="941" cy="245" r="2.8" fill="#CFDAE3"/>
+<rect x="965" y="235" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="999" y="235" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="1033" y="235" width="20" height="20" rx="5" fill="#03796B"/>
+<rect x="1067" y="235" width="20" height="20" rx="5" fill="#03796B"/>
+<circle cx="1111" cy="245" r="9" stroke="#99510A" fill="#FFF2DC" stroke-width="2.5"/><path d="M1111 240 v5 l4 2" stroke="#99510A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<text x="160" y="284" text-anchor="end" font-weight="400" font-size="14" fill="#455E71">Manual</text>
+<circle cx="193" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="227" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="261" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="295" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="329" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="363" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="397" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="431" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="465" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="499" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="533" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="567" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="601" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="635" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="669" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="703" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="737" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="771" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="805" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="839" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="873" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="907" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="941" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="975" cy="279" r="10" fill="#7644AA"/>
+<circle cx="1009" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="1043" cy="279" r="10" fill="#7644AA"/>
+<circle cx="1077" cy="279" r="2.8" fill="#CFDAE3"/>
+<circle cx="1111" cy="279" r="2.8" fill="#CFDAE3"/>
+<path d="M28 305 L1132 305" stroke="#D3DFE8"/>
+<rect x="30" y="325" width="20" height="20" rx="5" fill="#03796B"/>
+<text x="60" y="341" text-anchor="start" font-weight="400" font-size="16" fill="#294761">Scheduled · 25</text>
+<path d="M270 323 l12 12 -12 12 -12 -12 Z" fill="#335FB5"/>
+<text x="290" y="341" text-anchor="start" font-weight="400" font-size="16" fill="#294761">Backfill · 6</text>
+<circle cx="455" cy="335" r="10" fill="#7644AA"/>
+<text x="475" y="341" text-anchor="start" font-weight="400" font-size="16" fill="#294761">Manual · 4</text>
+<circle cx="645" cy="335" r="9" stroke="#99510A" fill="#FFF2DC" stroke-width="2.5"/><path d="M645 330 v5 l4 2" stroke="#99510A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<text x="665" y="341" text-anchor="start" font-weight="400" font-size="16" fill="#294761">Running · 2</text>
+<circle cx="845" cy="335" r="2.8" fill="#CFDAE3"/>
+<text x="865" y="341" text-anchor="start" font-weight="400" font-size="16" fill="#294761">No run in the export</text>
+</g>
+</svg>
