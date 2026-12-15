@@ -2,7 +2,7 @@
 
 Two weekday pipelines collect end-of-day prices for **five ETFs** and **USD/PLN and EUR/PLN** reference rates. The project keeps the original API responses in Azure, loads them into Databricks and prepares daily observations for a market dashboard.
 
-[Airflow DAGs](dags/) · [Run history](docs/airflow/README.md) · [Terraform](infra/terraform/) · [Databricks notebooks](notebooks/) · [Setup](docs/setup.md)
+[Airflow DAGs](dags/) · [Run history](docs/airflow/README.md) · [Terraform](infra/terraform/) · [Databricks jobs](docs/databricks.md) · [Notebooks](notebooks/) · [Setup](docs/setup.md)
 
 ## Data flow
 
@@ -25,10 +25,17 @@ flowchart TD
 
 | Workflow | Input and storage | Replay behaviour |
 | --- | --- | --- |
-| [EODHD](dags/eodhd_daily_pipeline.py) | One timestamped JSON file per symbol and extraction. Each request starts seven calendar days before its end date. | Bronze tracks loaded files. The same trading day can appear in several files, so Silver needs one row per symbol and trading date. |
-| [NBP](dags/nbp_fx_daily.py) | One Table A response per publication day. Rates are quoted in PLN per unit of foreign currency. | The fetch checks for one positive rate per required currency. It compares existing content before accepting a repeat and skips days without a publication. |
+| [EODHD](dags/eodhd_daily_pipeline.py) | One timestamped JSON file per symbol and extraction. Each request starts seven calendar days before its end date. | Bronze tracks loaded files. Silver ranks valid versions and merges the newest one per symbol and trading date. |
+| [NBP](dags/nbp_fx_daily.py) | One Table A response per publication day. Rates are quoted in PLN per unit of foreign currency. | The fetch checks for one positive rate per required currency. Silver rejects conflicting rates for one publication date and currency. Missing publications are skipped at ingestion. |
 
 The [Terraform configuration](infra/terraform/) provisions the Azure resource group, storage account, private container, firewall rules and data access role. Databricks and the Airflow host are configured separately.
+
+## From source files to Silver
+
+- **[ETF prices](notebooks/03_transform_silver.ipynb)** — the source filename carries the extraction timestamp. Window functions rank valid versions of each observation. Delta `MERGE` accepts a newer file for the same trading day and protects it against a late, older snapshot.
+- **[NBP rates](notebooks/nbp_fx_to_silver.ipynb)** — SQL expands the nested Table A response with `LATERAL explode`. A temporary view stages the two currencies. A second `MERGE` stores one rate per currency and publication date.
+
+The [job map and recorded results](docs/databricks.md) link the three Databricks tasks to their notebook code. Run the [Silver checks](sql/silver_checks.sql) to inspect coverage, duplicate keys, missing rates and source timestamps.
 
 ## Airflow in practice
 
@@ -69,6 +76,6 @@ The tests use mocked API and storage calls and render dates from the real DAGs. 
 
 ## Project scope
 
-This repository includes the [exploratory notebook](notebooks/01_bronze_eodhd_ingestion.ipynb), the incremental Bronze load and the Airflow tasks that trigger both Silver jobs. The Silver notebook sources and the AI/BI dashboard definition still reside in the Databricks workspace. Reproducing the complete flow currently requires those workspace assets.
+The four [notebooks](notebooks/) contain the exploratory work, the incremental ETF Bronze load and both Silver transformations. The [setup guide](docs/setup.md) covers the Azure resources and workspace configuration. The Financial Markets Overview dashboard is hosted in a private Databricks workspace. Its layout and dataset queries are outside this checkout.
 
 The [Yahoo Finance history tool](financial_etf_history/) is a separate experiment. The [original architecture sketch](financial%20architecture.drawio) also outlines possible extensions such as dbt, forecasting and document search. They are outside the current scheduled workflows.

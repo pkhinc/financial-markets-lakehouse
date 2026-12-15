@@ -62,7 +62,7 @@ Run [setup_volumes.sql](../sql/setup_volumes.sql) once with the relevant catalog
 | EODHD | `api/eodhd/etfs/` | `eodhd_landing/` |
 | NBP | `api/nbp/fx/table_a/` | `nbp_landing/` |
 
-Airflow uses `DatabricksRunNowOperator` to start **existing** jobs. Configure `databricks_default` in Airflow to use the same Databricks workspace as the sync scripts. The Azure Terraform module covers storage only. The [Airflow guide](airflow/README.md) lists all three job names.
+Airflow uses `DatabricksRunNowOperator` to start **existing** jobs. Configure `databricks_default` in Airflow to use the same Databricks workspace as the sync scripts. The Azure Terraform module covers storage only. Use the [job map](databricks.md#job-map) to attach the three notebooks and match task names. The exploratory notebook is optional. Verify the resulting tables with [silver_checks.sql](../sql/silver_checks.sql).
 
 ## 5. Check each integration separately
 
