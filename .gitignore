@@ -1,16 +1,57 @@
-#Terraform
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.env
+.databrickscfg
+.azure/
+.databricks/
+*.key
+*.pem
+*.pfx
+credentials*.json
+secrets*.json
+
+# Terraform state, local values and plan files
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
-crash.log
+*.tfvars.json
+*.tfplan
+tfplan
+*.plan
+crash*.log
+.terraformrc
+terraform.rc
+override.tf
+*_override.tf
 
-#Python
+# Keep the Terraform provider lock file tracked
+!.terraform.lock.hcl
+
+# Local tools and Python environments
 .finance/
+.venv/
+venv/
+airflow_venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
 
-#data
-data/eodhd_test/
-data/eodhd_test.zip
-
-financial_etf_history/data/historical_etfs/
-financial_etf_history/data/historical_etfs.zip
+# Source datasets, runtime state and local exports
+data/
+logs/
+*.log
+airflow.db*
+airflow.cfg
+simple_auth_manager_passwords*
+*.zip
+*.parquet
+*.dbc

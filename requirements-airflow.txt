@@ -1,0 +1,5 @@
+# Tested separately on Python 3.12. Keep provider versions compatible with this scheduler.
+apache-airflow==3.1.1
+apache-airflow-providers-databricks==7.24.0
+apache-airflow-providers-standard==1.22.1
+structlog==25.4.0

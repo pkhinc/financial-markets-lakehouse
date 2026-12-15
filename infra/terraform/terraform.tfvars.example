@@ -1,0 +1,3 @@
+# Replace both examples in your private terraform.tfvars.
+storage_account_name = "chooseauniquename"
+allowed_public_ips   = ["192.0.2.10"]
