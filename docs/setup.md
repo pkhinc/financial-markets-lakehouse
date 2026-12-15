@@ -13,7 +13,7 @@ python -m unittest discover -s tests -v
 python tests/check_dags.py -v
 ```
 
-For the seven ingestion tests alone, only `requirements.txt` is needed. The Airflow tests import the actual DAGs without starting a scheduler or submitting any jobs.
+The ingestion and dashboard tests require only `requirements.txt`. The Airflow tests import the actual DAGs without starting a scheduler or submitting any jobs.
 
 ## 2. Configure storage
 
@@ -90,3 +90,7 @@ airflow standalone
 For an existing instance, keep its configured home and other DAGs. Install the two project DAGs once and set `FINANCIAL_PROJECT_DIR` for the scheduler and workers. Check the [replay and verification steps](airflow/README.md#running-and-replaying) before enabling the schedules.
 
 Never commit `.env`, real `.tfvars` files, Terraform plans or state, local Airflow databases, logs, notebook output or downloaded market data.
+
+## 7. Explore the results
+
+Import the [Financial Markets Overview dashboard](../dashboards/README.md) once both Silver jobs have produced data. Check the date range against the coverage shown by the Silver queries.

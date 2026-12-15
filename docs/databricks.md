@@ -57,3 +57,5 @@ The Jobs views do not identify a corresponding Airflow run. The [Airflow export]
 ## Dashboard inputs
 
 The daily price series uses `symbol` and `date`. The rate series uses `currency_code` and `rate_date`, with `mid_rate_pln` quoted in PLN per unit of foreign currency. Check the latest date for each source independently because their calendars differ.
+
+The [dashboard definition and SQL](../dashboards/README.md) use the two Silver tables directly. The common `market_date` field lets a shared date filter apply to both datasets.

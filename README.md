@@ -2,7 +2,7 @@
 
 Two weekday pipelines collect end-of-day prices for **five ETFs** and **USD/PLN and EUR/PLN** reference rates. The project keeps the original API responses in Azure, loads them into Databricks and prepares daily observations for a market dashboard.
 
-[Airflow DAGs](dags/) · [Run history](docs/airflow/README.md) · [Terraform](infra/terraform/) · [Databricks jobs](docs/databricks.md) · [Notebooks](notebooks/) · [Setup](docs/setup.md)
+[Dashboard](dashboards/) · [Airflow DAGs](dags/) · [Run history](docs/airflow/README.md) · [Terraform](infra/terraform/) · [Databricks jobs](docs/databricks.md) · [Notebooks](notebooks/) · [Setup](docs/setup.md)
 
 ## Data flow
 
@@ -36,6 +36,12 @@ The [Terraform configuration](infra/terraform/) provisions the Azure resource gr
 - **[NBP rates](notebooks/nbp_fx_to_silver.ipynb)** — SQL expands the nested Table A response with `LATERAL explode`. A temporary view stages the two currencies. A second `MERGE` stores one rate per currency and publication date.
 
 The [job map and recorded results](docs/databricks.md) link the three Databricks tasks to their notebook code. Run the [Silver checks](sql/silver_checks.sql) to inspect coverage, duplicate keys, missing rates and source timestamps.
+
+## Financial Markets Overview
+
+[Open the dashboard files](dashboards/) · [ETF prices SQL](dashboards/sql/etf_prices.sql) · [NBP rates SQL](dashboards/sql/nbp_fx_rates.sql)
+
+The Databricks AI/BI dashboard shows two historical charts and four indicators for the selected date range. The ETF query uses `LAG` within each instrument to compare closing prices across trading sessions. Each FX card reports the latest NBP rate in PLN. Separate dates show how current each series is.
 
 ## Airflow in practice
 
@@ -72,10 +78,10 @@ python -m unittest discover -s tests -v
 python tests/check_dags.py -v
 ```
 
-The tests use mocked API and storage calls and render dates from the real DAGs. No cloud credentials are needed.
+The offline tests check ingestion, dashboard query references and rendered Airflow dates. No cloud credentials are needed.
 
 ## Project scope
 
-The four [notebooks](notebooks/) contain the exploratory work, the incremental ETF Bronze load and both Silver transformations. The [setup guide](docs/setup.md) covers the Azure resources and workspace configuration. The Financial Markets Overview dashboard is hosted in a private Databricks workspace. Its layout and dataset queries are outside this checkout.
+The four [notebooks](notebooks/) contain the exploratory work, the incremental ETF Bronze load and both Silver transformations. The [setup guide](docs/setup.md) covers the Azure resources and workspace configuration. The [AI/BI export](dashboards/Financial_Markets_Overview.lvdash.json) includes the dashboard layout and two dataset queries. Running it requires access to the Silver tables in Databricks.
 
 The [Yahoo Finance history tool](financial_etf_history/) is a separate experiment. The [original architecture sketch](financial%20architecture.drawio) also outlines possible extensions such as dbt, forecasting and document search. They are outside the current scheduled workflows.
