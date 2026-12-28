@@ -10,7 +10,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pendulum
-from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
+from airflow.providers.databricks.operators.databricks import (
+    DatabricksRunNowOperator,
+    DatabricksSubmitRunOperator,
+)
 from airflow.providers.standard.operators.bash import BashOperator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +36,26 @@ def render_env(dag, logical_date=None, publication_date=None):
     return task.render_template(task.env, context, jinja_env=dag.get_template_env())
 
 
+def render_submit_run(task, start_date, try_number=1):
+    # Supply Variables locally so rendering never reads the Airflow backend.
+    context = {
+        "var": SimpleNamespace(
+            value=SimpleNamespace(
+                etf_forecast_notebook="/Shared/etf_forecast",
+                etf_dashboard_id="test-dashboard",
+            )
+        ),
+        "dag_run": SimpleNamespace(start_date=start_date),
+        "ti": SimpleNamespace(try_number=try_number),
+    }
+    payload = dict(task.json)
+    # Provider versions keep named settings in JSON or separate attributes.
+    for key in ("timeout_seconds", "idempotency_token"):
+        if hasattr(task, key):
+            payload[key] = getattr(task, key)
+    return task.render_template(payload, context, jinja_env=task.dag.get_template_env())
+
+
 class AirflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -44,7 +67,7 @@ class AirflowTests(unittest.TestCase):
             cls.etf = load_dag("eodhd_daily_pipeline")
             cls.fx = load_dag("nbp_fx_daily")
 
-    def check_chain(self, dag, task_ids, schedule, jobs):
+    def check_chain(self, dag, task_ids, schedule, jobs, submitted_jobs=()):
         tasks = dag.topological_sort()
         self.assertEqual([task.task_id for task in tasks], task_ids)
         self.assertFalse(dag.catchup)
@@ -55,6 +78,10 @@ class AirflowTests(unittest.TestCase):
             if task.task_id in jobs:
                 self.assertIsInstance(task, DatabricksRunNowOperator)
                 self.assertEqual(task.job_name, jobs[task.task_id])
+                self.assertEqual(task.databricks_conn_id, "databricks_default")
+                self.assertTrue(task.wait_for_termination)
+            elif task.task_id in submitted_jobs:
+                self.assertIsInstance(task, DatabricksSubmitRunOperator)
                 self.assertEqual(task.databricks_conn_id, "databricks_default")
                 self.assertTrue(task.wait_for_termination)
             else:
@@ -73,13 +100,74 @@ class AirflowTests(unittest.TestCase):
                 "sync_to_databricks",
                 "load_bronze",
                 "transform_silver",
+                "forecast_gold",
+                "refresh_dashboard",
             ],
             "30 21 * * 1-5",
             {
                 "load_bronze": "financial_markets_load_bronze",
                 "transform_silver": "financial_markets_transform_silver",
             },
+            submitted_jobs=("forecast_gold", "refresh_dashboard"),
         )
+        self.assertEqual(self.etf.max_active_runs, 1)
+
+    def test_etf_submitted_runs(self):
+        cases = {
+            "forecast_gold": (
+                "financial_markets_etf_next_open",
+                {
+                    "notebook_task": {
+                        "notebook_path": "{{ var.value.etf_forecast_notebook }}",
+                        "source": "WORKSPACE",
+                    }
+                },
+            ),
+            "refresh_dashboard": (
+                "financial_markets_refresh_next_open",
+                {"dashboard_task": {"dashboard_id": "{{ var.value.etf_dashboard_id }}"}},
+            ),
+        }
+        start_date = pendulum.datetime(2026, 12, 9, 20, 30, tz="UTC")
+        rendered = {}
+        for task_id, (run_name, task_config) in cases.items():
+            with self.subTest(task_id=task_id):
+                task = self.etf.get_task(task_id)
+                self.assertEqual(task.json["run_name"], run_name)
+                self.assertEqual(task.json["tasks"], [{"task_key": task_id, **task_config}])
+                self.assertEqual(task.polling_period_seconds, 30)
+                self.assertEqual(task.trigger_rule, "all_success")
+                rendered[task_id] = render_submit_run(task, start_date)
+                self.assertEqual(int(rendered[task_id]["timeout_seconds"]), 1800)
+        self.assertEqual(
+            rendered["forecast_gold"]["tasks"][0]["notebook_task"]["notebook_path"],
+            "/Shared/etf_forecast",
+        )
+        self.assertEqual(
+            rendered["refresh_dashboard"]["tasks"][0]["dashboard_task"]["dashboard_id"],
+            "test-dashboard",
+        )
+
+    def test_etf_idempotency_tokens(self):
+        start_date = pendulum.datetime(2026, 12, 9, 20, 30, tz="UTC")
+        tokens = []
+        for task_id in ("forecast_gold", "refresh_dashboard"):
+            with self.subTest(task_id=task_id):
+                task = self.etf.get_task(task_id)
+                token = render_submit_run(task, start_date)["idempotency_token"]
+                tokens.append(token)
+                self.assertTrue(token)
+                self.assertLessEqual(len(token), 64)
+                self.assertEqual(token, render_submit_run(task, start_date)["idempotency_token"])
+                self.assertNotEqual(
+                    token,
+                    render_submit_run(task, start_date.add(days=1))["idempotency_token"],
+                )
+                # Preserve the source DAG's separate token for each Airflow attempt.
+                self.assertNotEqual(
+                    token, render_submit_run(task, start_date, try_number=2)["idempotency_token"]
+                )
+        self.assertEqual(len(set(tokens)), 2)
 
     def test_fx_dependencies_and_jobs(self):
         self.check_chain(
