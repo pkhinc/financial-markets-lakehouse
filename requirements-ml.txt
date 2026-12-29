@@ -1,0 +1,14 @@
+# Dependency inventory for notebooks 11-14; no verified version pins are assumed.
+# For inference, use versions recorded in the selected model archive.
+# scikit-learn must match metadane.json exactly.
+numpy
+pandas
+scipy
+scikit-learn
+joblib
+threadpoolctl
+
+# Optional notebook paths use MLflow for tracking and artifact discovery.
+mlflow
+
+# Spark is supplied by Databricks; keep this environment separate from Airflow.
