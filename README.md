@@ -52,6 +52,10 @@ The historical Yahoo path uses [sync_yahoo_to_databricks.py](scripts/sync_yahoo_
 
 ## Feature engineering and machine learning
 
+> **AI disclosure**
+>
+> I used prompt engineering to define the forecasting requirements and guide development. ChatGPT and Codex wrote the machine learning code for feature engineering, model training, evaluation, and next-session forecasting.
+
 | Notebook | Purpose |
 | --- | --- |
 | [07_etfs_open_t1](notebooks/07_etfs_open_t1.ipynb) | Build exchange-session calendars and next-session opening targets. |
