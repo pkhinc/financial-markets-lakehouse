@@ -4,6 +4,65 @@ An end-to-end data engineering project for **five ETFs**, **USD/PLN and EUR/PLN 
 
 [Next Open dashboard](dashboards/Financial_Markets_Next_Open.lvdash.json) · [Notebooks](notebooks/) · [Airflow DAGs](dags/) · [Setup](docs/setup.md) · [Databricks jobs](docs/databricks.md) · [Terraform](infra/terraform/)
 
+## Quick Start
+
+**Try five ETF forecasts with simulated prices.** All you need is a web browser. No installation, account or API key is required.
+
+1. [Download the project ZIP](https://github.com/pkhinc/financial-markets-lakehouse/archive/refs/heads/main.zip) or choose **Code → Download ZIP** on GitHub.
+2. Find the ZIP in **Downloads**. On Windows, right-click it and choose **Extract All**. On macOS, double-click it. On Linux, right-click it and choose **Extract Here**.
+3. Open the extracted `financial-markets-lakehouse-main` folder. Go into `demo` and double-click `index.html`.
+4. Look for **Next open forecasts**. The first ETF, **CNDX.AS**, should show **1,109.01 EUR** for **24 Dec 2026**.
+
+If you see code, right-click the extracted HTML file and choose **Open with**. Select your web browser and make sure JavaScript is enabled.
+
+<details>
+<summary>Prefer Git? Clone the project instead of downloading the ZIP.</summary>
+
+~~~bash
+git clone https://github.com/pkhinc/financial-markets-lakehouse.git
+cd financial-markets-lakehouse
+~~~
+
+Open the cloned folder in your file manager. Double-click `demo/index.html`.
+
+</details>
+
+## Local Demo
+
+> **Who built this demo?** I asked ChatGPT to create an offline demo of my ETF pipeline. ChatGPT (OpenAI) designed the interface, wrote all the demo code and tests, generated the sample data and trained the demo model.
+
+The demo works offline. A separate model trained on simulated data uses prices up to **23 Dec 2026**. You get the same results every time.
+
+| View | What to try |
+| --- | --- |
+| **Forecasts** | Select **SXR8.XETRA** under **All forecasts**. The next opening estimate changes to **677.45 EUR** for **28 Dec**. Each exchange has its own trading calendar. |
+| **Backtest** | Compare 150 estimates with the opening prices in the sample. The baseline uses the previous closing price. A lower error is better. |
+| **Pipeline** | Select **Bronze → Excluded 7** to see why seven rows were removed. **Silver** keeps 255 of 262 rows. **Gold** shows one forecast per ETF. |
+
+Click **Export CSV** to save the current table. On a small screen, tap the download icon.
+
+<details>
+<summary>Optional – run the demo with Python</summary>
+
+Use Python 3.10 or later. Open a terminal in the folder that contains this README.
+
+- Windows – run `py -3 demo/run_demo.py`.
+- macOS, Linux or WSL – run `python3 demo/run_demo.py`.
+
+You will see the same five estimates in the terminal. The script saves four CSV files in `demo/output/`. See the [demo guide](demo/README.md) for details.
+
+</details>
+
+## Project Results & Demo
+
+![Local demo showing five simulated ETF opening prices and a chart for CNDX.AS](demo/preview.png)
+
+**Earlier results from Databricks**
+
+Bronze held 325 ETF rows from 60 files. Silver contained 73 unique ETF and date pairs from 22 Oct to 11 Nov 2026. See the [saved Databricks checks](docs/databricks.md#recorded-checks) and [Airflow run history](docs/airflow/README.md).
+
+The local demo covers ETF forecasts only. It does not fetch live prices, run Airflow or connect to Azure or Databricks. To set up the full project, including exchange rates and the Databricks dashboard, follow [Setup and offline checks](#setup-and-offline-checks).
+
 ## Architecture
 
 Azure Data Lake Storage Gen2 holds source files. Python sync scripts copy them into managed Unity Catalog volumes. Databricks SQL and Python notebooks validate observations, resolve overlapping versions, prepare features and persist predictions in Delta tables.
