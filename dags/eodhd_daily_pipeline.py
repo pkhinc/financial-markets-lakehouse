@@ -1,11 +1,14 @@
-"""Fetch ETF price snapshots, copy them to a volume and run Bronze and Silver jobs."""
+"""Load ETF prices, build Gold forecasts and refresh the Databricks dashboard."""
 
 import os
 import sys
 from pathlib import Path
 
 import pendulum
-from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
+from airflow.providers.databricks.operators.databricks import (
+    DatabricksRunNowOperator,
+    DatabricksSubmitRunOperator,
+)
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
 from airflow.timetables.trigger import CronTriggerTimetable
@@ -74,4 +77,62 @@ with DAG(
         polling_period_seconds=30,
     )
 
-    (extract_eodhd >> upload_to_adls >> sync_to_databricks >> load_bronze >> transform_silver)
+    # Run the forecasting notebook after Silver data is ready.
+    forecast_gold = DatabricksSubmitRunOperator(
+        task_id="forecast_gold",
+        databricks_conn_id="databricks_default",
+        json={
+            "run_name": "financial_markets_etf_next_open",
+            "tasks": [
+                {
+                    "task_key": "forecast_gold",
+                    "notebook_task": {
+                        "notebook_path": "{{ var.value.etf_forecast_notebook }}",
+                        "source": "WORKSPACE",
+                    },
+                }
+            ],
+        },
+        # API retries share a token; a new Airflow attempt gets a new token.
+        idempotency_token=(
+            "etf14-g-{{ dag_run.start_date.strftime('%Y%m%d%H%M%S%f') }}-{{ ti.try_number }}"
+        ),
+        timeout_seconds=1800,
+        wait_for_termination=True,
+        polling_period_seconds=30,
+        trigger_rule="all_success",
+    )
+
+    # Refresh the published dashboard without subscriptions or emails.
+    refresh_dashboard = DatabricksSubmitRunOperator(
+        task_id="refresh_dashboard",
+        databricks_conn_id="databricks_default",
+        json={
+            "run_name": "financial_markets_refresh_next_open",
+            "tasks": [
+                {
+                    "task_key": "refresh_dashboard",
+                    "dashboard_task": {
+                        "dashboard_id": "{{ var.value.etf_dashboard_id }}",
+                    },
+                }
+            ],
+        },
+        idempotency_token=(
+            "etf14-d-{{ dag_run.start_date.strftime('%Y%m%d%H%M%S%f') }}-{{ ti.try_number }}"
+        ),
+        timeout_seconds=1800,
+        wait_for_termination=True,
+        polling_period_seconds=30,
+        trigger_rule="all_success",
+    )
+
+    (
+        extract_eodhd
+        >> upload_to_adls
+        >> sync_to_databricks
+        >> load_bronze
+        >> transform_silver
+        >> forecast_gold
+        >> refresh_dashboard
+    )

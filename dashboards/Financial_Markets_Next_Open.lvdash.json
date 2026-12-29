@@ -1,0 +1,1051 @@
+{
+  "datasets": [
+    {
+      "name": "95a45e97",
+      "displayName": "ETF_Prices",
+      "queryLines": [
+        "WITH etf_history AS (\r\n",
+        "    SELECT\r\n",
+        "        CAST(`date` AS DATE) AS market_date,\r\n",
+        "        symbol,\r\n",
+        "        `open` AS open_price,\r\n",
+        "        high AS high_price,\r\n",
+        "        low AS low_price,\r\n",
+        "        `close` AS close_price,\r\n",
+        "        adjusted_close,\r\n",
+        "        volume,\r\n",
+        "\r\n",
+        "        LAG(`close`) OVER (\r\n",
+        "            PARTITION BY symbol\r\n",
+        "            ORDER BY `date`\r\n",
+        "        ) AS previous_close\r\n",
+        "\r\n",
+        "    FROM financial_markets.silver.eodhd_etfs_clean\r\n",
+        ")\r\n",
+        "\r\n",
+        "SELECT\r\n",
+        "    *,\r\n",
+        "    TRY_DIVIDE(\r\n",
+        "        close_price - previous_close,\r\n",
+        "        previous_close\r\n",
+        "    ) AS daily_change\r\n",
+        "\r\n",
+        "FROM etf_history\r\n",
+        "ORDER BY market_date DESC, symbol;"
+      ],
+      "columns": [
+        {
+          "displayName": "latest_etf_price",
+          "description": "",
+          "expression": "MAX_BY(close_price, market_date)"
+        },
+        {
+          "displayName": "latest_daily_change",
+          "description": "",
+          "expression": "MAX_BY(daily_change, market_date)"
+        }
+      ]
+    },
+    {
+      "name": "069e0cef",
+      "displayName": "NBP_FX_Rates",
+      "queryLines": [
+        "SELECT\r\n",
+        "    rate_date AS market_date,\r\n",
+        "    currency_code,\r\n",
+        "    CONCAT(currency_code, '/PLN') AS currency_pair,\r\n",
+        "    mid_rate_pln,\r\n",
+        "    table_no\r\n",
+        "FROM financial_markets.silver.nbp_fx_rates\r\n",
+        "WHERE currency_code IN ('USD', 'EUR')\r\n",
+        "ORDER BY market_date DESC, currency_code;"
+      ],
+      "columns": [
+        {
+          "displayName": "latest_usd_pln",
+          "description": "",
+          "expression": "MAX_BY(mid_rate_pln, market_date) FILTER (WHERE currency_code = 'USD')"
+        },
+        {
+          "displayName": "latest_eur_pln",
+          "description": "",
+          "expression": "MAX_BY(mid_rate_pln, market_date)\r\nFILTER (WHERE currency_code = 'EUR')"
+        }
+      ]
+    },
+    {
+      "name": "f14a50e1",
+      "displayName": "ETF_Next_Open",
+      "queryLines": [
+        "-- Only the next opening is eligible. The historical Date Range is deliberately independent.\n",
+        "WITH instruments (symbol, mic, venue, ccy) AS (\n",
+        "  VALUES\n",
+        "    ('CNDX.AS',       'XAMS', 'Euronext Amsterdam', 'EUR'),\n",
+        "    ('EMIM.AS',       'XAMS', 'Euronext Amsterdam', 'EUR'),\n",
+        "    ('ETFBM40TR.WAR', 'XWAR', 'Warsaw GPW',         'PLN'),\n",
+        "    ('ETFBW20TR.WAR', 'XWAR', 'Warsaw GPW',         'PLN'),\n",
+        "    ('SXR8.XETRA',    'XETR', 'Xetra',              'EUR')\n",
+        "),\n",
+        "closed_days (mic, holidays) AS (\n",
+        "  VALUES\n",
+        "    ('XAMS', '2026-01-01 2026-04-03 2026-04-06 2026-05-01 2026-12-25 2027-01-01 2027-03-26 2027-03-29'),\n",
+        "    ('XETR', '2026-01-01 2026-04-03 2026-04-06 2026-05-01 2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-03-26 2027-03-29 2027-12-24 2027-12-31'),\n",
+        "    ('XWAR', '2026-01-01 2026-01-06 2026-04-03 2026-04-06 2026-05-01 2026-06-04 2026-11-11 2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-01-06 2027-03-26 2027-03-29 2027-05-03 2027-05-27 2027-11-01 2027-11-11 2027-12-24 2027-12-31')\n",
+        "),\n",
+        "calendar_days AS (\n",
+        "  SELECT EXPLODE(SEQUENCE(DATE '2026-01-01', DATE '2027-12-31', INTERVAL 1 DAY)) AS d\n",
+        "),\n",
+        "clock_pl AS (\n",
+        "  SELECT CONVERT_TIMEZONE('Europe/Warsaw', CURRENT_TIMESTAMP()) AS now_pl\n",
+        "),\n",
+        "exchange_sessions AS (\n",
+        "  SELECT m.mic, d,\n",
+        "         CAST(d AS TIMESTAMP_NTZ) + INTERVAL 9 HOURS AS opening_pl\n",
+        "  FROM closed_days m CROSS JOIN calendar_days\n",
+        "  WHERE DAYOFWEEK(d) BETWEEN 2 AND 6\n",
+        "    AND NOT ARRAY_CONTAINS(SPLIT(m.holidays, ' '), DATE_FORMAT(d, 'yyyy-MM-dd'))\n",
+        "),\n",
+        "next_sessions AS (\n",
+        "  SELECT mic,\n",
+        "         MAX(CASE WHEN opening_pl <= now_pl THEN d END) AS base_date,\n",
+        "         MIN(CASE WHEN opening_pl > now_pl THEN d END) AS session_date\n",
+        "  FROM exchange_sessions CROSS JOIN clock_pl\n",
+        "  GROUP BY mic\n",
+        "),\n",
+        "eligible AS (\n",
+        "  SELECT f.symbol, f.open_date, f.as_of_date, f.previous_close, f.forecast_open,\n",
+        "         CONVERT_TIMEZONE('Europe/Warsaw', f.forecast_created_at) AS issued_pl,\n",
+        "         ROW_NUMBER() OVER (PARTITION BY f.symbol, f.open_date\n",
+        "                            ORDER BY f.forecast_created_at, f.batch_id) AS pick\n",
+        "  FROM financial_markets.gold.etf_open_forecasts_v1 f\n",
+        "  JOIN instruments i ON i.symbol = f.symbol\n",
+        "  JOIN next_sessions s ON s.mic = i.mic\n",
+        "    AND f.open_date = s.session_date AND f.as_of_date = s.base_date\n",
+        "  WHERE f.forecast_created_at >= f.inputs_available_at\n",
+        "    AND f.forecast_created_at < f.cutoff_at\n",
+        "    AND f.forecast_created_at <= CURRENT_TIMESTAMP()\n",
+        "    AND f.forecast_open > 0 AND f.previous_close > 0\n",
+        "),\n",
+        "cards AS (\n",
+        "  SELECT i.symbol, i.venue, i.ccy, s.session_date, s.base_date,\n",
+        "         e.forecast_open, e.previous_close, e.issued_pl,\n",
+        "         100.0 * TRY_DIVIDE(e.forecast_open - e.previous_close, e.previous_close) AS gap_pct,\n",
+        "         c.now_pl\n",
+        "  FROM instruments i\n",
+        "  JOIN next_sessions s ON s.mic = i.mic\n",
+        "  CROSS JOIN clock_pl c\n",
+        "  LEFT JOIN eligible e ON i.symbol = e.symbol AND e.pick = 1\n",
+        ")\n",
+        "SELECT symbol, venue, ccy, session_date, base_date,\n",
+        "       forecast_open, previous_close, gap_pct, issued_pl,\n",
+        "       CASE\n",
+        "         WHEN session_date IS NULL OR base_date IS NULL THEN 'Unavailable'\n",
+        "         WHEN forecast_open IS NOT NULL THEN CONCAT(FORMAT_NUMBER(forecast_open, 3), ' ', ccy)\n",
+        "         WHEN now_pl >= CAST(session_date AS TIMESTAMP_NTZ) + INTERVAL 8 HOURS THEN 'Unavailable'\n",
+        "         ELSE 'Pending'\n",
+        "       END AS price_label,\n",
+        "       CASE\n",
+        "         WHEN session_date IS NULL OR base_date IS NULL THEN 'Check trading calendar'\n",
+        "         WHEN forecast_open IS NOT NULL\n",
+        "           THEN CONCAT('Generated ', DATE_FORMAT(issued_pl, 'dd MMM yyyy, HH:mm'), ' Warsaw time')\n",
+        "         WHEN now_pl >= CAST(session_date AS TIMESTAMP_NTZ) + INTERVAL 8 HOURS\n",
+        "           THEN 'No forecast was saved before the deadline'\n",
+        "         WHEN now_pl < CAST(base_date AS TIMESTAMP_NTZ) + INTERVAL 21 HOURS + INTERVAL 30 MINUTES\n",
+        "           THEN CONCAT('Awaiting data for ', DATE_FORMAT(base_date, 'dd MMM yyyy'))\n",
+        "         ELSE 'Awaiting the forecast from notebook 14'\n",
+        "       END AS details_label,\n",
+        "       COALESCE(DATE_FORMAT(session_date, 'dd MMM yyyy'), '—') AS session_label,\n",
+        "       CONCAT(venue, '  ·  ', ccy) AS exchange_label,\n",
+        "       CASE WHEN gap_pct IS NULL THEN '—'\n",
+        "            ELSE CONCAT(CASE WHEN ROUND(gap_pct, 2) > 0 THEN '+' ELSE '' END,\n",
+        "                        FORMAT_NUMBER(ROUND(gap_pct, 2), 2), '%')\n",
+        "       END AS change_label,\n",
+        "       CASE WHEN previous_close IS NULL THEN 'No estimate yet'\n",
+        "            ELSE CONCAT(DATE_FORMAT(base_date, 'dd MMM'), ' close  ·  ',\n",
+        "                        FORMAT_NUMBER(previous_close, 3), ' ', ccy)\n",
+        "       END AS baseline_label\n",
+        "FROM cards"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "b43e04b3",
+      "displayName": "Market Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "forecast-next-open",
+            "queries": [
+              {
+                "name": "q_forecast_next_open",
+                "query": {
+                  "datasetName": "f14a50e1",
+                  "fields": [
+                    {
+                      "name": "symbol",
+                      "expression": "MAX(`symbol`)"
+                    },
+                    {
+                      "name": "price_label",
+                      "expression": "MAX(`price_label`)"
+                    },
+                    {
+                      "name": "details_label",
+                      "expression": "MAX(`details_label`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**Next open forecast**  ·  {{ field:symbol }}\n",
+                    "\n",
+                    "# {{ field:price_label }}\n",
+                    "\n",
+                    "{{ field:details_label }}"
+                  ],
+                  "fields": [
+                    {
+                      "queryName": "q_forecast_next_open",
+                      "fieldName": "symbol"
+                    },
+                    {
+                      "queryName": "q_forecast_next_open",
+                      "fieldName": "price_label"
+                    },
+                    {
+                      "queryName": "q_forecast_next_open",
+                      "fieldName": "details_label"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 5,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "forecast-session",
+            "queries": [
+              {
+                "name": "q_forecast_session",
+                "query": {
+                  "datasetName": "f14a50e1",
+                  "fields": [
+                    {
+                      "name": "session_label",
+                      "expression": "MAX(`session_label`)"
+                    },
+                    {
+                      "name": "exchange_label",
+                      "expression": "MAX(`exchange_label`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**Opening session**\n",
+                    "\n",
+                    "## {{ field:session_label }}\n",
+                    "\n",
+                    "{{ field:exchange_label }}"
+                  ],
+                  "fields": [
+                    {
+                      "queryName": "q_forecast_session",
+                      "fieldName": "session_label"
+                    },
+                    {
+                      "queryName": "q_forecast_session",
+                      "fieldName": "exchange_label"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 0,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "forecast-gap",
+            "queries": [
+              {
+                "name": "q_forecast_gap",
+                "query": {
+                  "datasetName": "f14a50e1",
+                  "fields": [
+                    {
+                      "name": "change_label",
+                      "expression": "MAX(`change_label`)"
+                    },
+                    {
+                      "name": "baseline_label",
+                      "expression": "MAX(`baseline_label`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**Forecast vs. close**\n",
+                    "\n",
+                    "## {{ field:change_label }}\n",
+                    "\n",
+                    "{{ field:baseline_label }}"
+                  ],
+                  "fields": [
+                    {
+                      "queryName": "q_forecast_gap",
+                      "fieldName": "change_label"
+                    },
+                    {
+                      "queryName": "q_forecast_gap",
+                      "fieldName": "baseline_label"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "396de1f6",
+            "queries": [
+              {
+                "name": "text_q_dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70f58001118ac019ff305f0f7fd",
+                "query": {
+                  "datasetName": "95a45e97",
+                  "fields": [
+                    {
+                      "name": "ref1",
+                      "expression": "MAX(`market_date`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "text_q_dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70faa821b53b3ae3d3dec4d1749",
+                "query": {
+                  "datasetName": "069e0cef",
+                  "fields": [
+                    {
+                      "name": "ref2",
+                      "expression": "MAX(`market_date`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**Market overview**  ·  Selected date range\n",
+                    "\n",
+                    "ETF prices through {{ field:ref1 }}   ·   NBP rates through {{ field:ref2 }}"
+                  ],
+                  "fields": [
+                    {
+                      "queryName": "text_q_dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70f58001118ac019ff305f0f7fd",
+                      "fieldName": "ref1",
+                      "format": {
+                        "type": "date",
+                        "date": "locale-number-month-full-year",
+                        "leadingZeros": true
+                      }
+                    },
+                    {
+                      "queryName": "text_q_dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70faa821b53b3ae3d3dec4d1749",
+                      "fieldName": "ref2",
+                      "format": {
+                        "type": "date",
+                        "date": "locale-number-month-full-year",
+                        "leadingZeros": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "latest-etf-price",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "95a45e97",
+                  "fields": [
+                    {
+                      "name": "measure(latest_etf_price)",
+                      "expression": "MEASURE(`latest_etf_price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "ETF close",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_etf_price)",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 3
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "daily-change",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "95a45e97",
+                  "fields": [
+                    {
+                      "name": "measure(latest_daily_change)",
+                      "expression": "MEASURE(`latest_daily_change`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Daily Change",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_daily_change)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  },
+                  "style": {
+                    "rules": [
+                      {
+                        "condition": {
+                          "operand": {
+                            "type": "data-value",
+                            "value": "0"
+                          },
+                          "operator": ">"
+                        },
+                        "foreground": "#00A972"
+                      },
+                      {
+                        "condition": {
+                          "operand": {
+                            "type": "data-value",
+                            "value": "0"
+                          },
+                          "operator": "<"
+                        },
+                        "foreground": {
+                          "themeColorType": "visualizationColors",
+                          "position": 4
+                        }
+                      },
+                      {
+                        "condition": {
+                          "operand": {
+                            "type": "data-value",
+                            "value": "0"
+                          },
+                          "operator": "="
+                        },
+                        "foreground": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "usd-pln",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "069e0cef",
+                  "fields": [
+                    {
+                      "name": "measure(latest_usd_pln)",
+                      "expression": "MEASURE(`latest_usd_pln`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "USD/PLN",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_usd_pln)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 4
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "eur-pln",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "069e0cef",
+                  "fields": [
+                    {
+                      "name": "measure(latest_eur_pln)",
+                      "expression": "MEASURE(`latest_eur_pln`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "EUR/PLN",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_eur_pln)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 4
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 6,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "etf-historical-closing-prices",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "95a45e97",
+                  "fields": [
+                    {
+                      "name": "symbol",
+                      "expression": "`symbol`"
+                    },
+                    {
+                      "name": "daily(market_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `market_date`)"
+                    },
+                    {
+                      "name": "max(close_price)",
+                      "expression": "MAX(`close_price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "ETF closing price",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(market_date)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "max(close_price)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "symbol",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "nbp-fx-rates",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "069e0cef",
+                  "fields": [
+                    {
+                      "name": "currency_pair",
+                      "expression": "`currency_pair`"
+                    },
+                    {
+                      "name": "daily(market_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `market_date`)"
+                    },
+                    {
+                      "name": "max(mid_rate_pln)",
+                      "expression": "MAX(`mid_rate_pln`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Exchange Rates – USD/PLN & EUR/PLN",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(market_date)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "max(mid_rate_pln)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 4
+                    }
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "currency_pair",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "e5e1146e",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "select-etf",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70f58001118ac019ff305f0f7fd_symbol",
+                "query": {
+                  "datasetName": "95a45e97",
+                  "fields": [
+                    {
+                      "name": "symbol",
+                      "expression": "`symbol`"
+                    },
+                    {
+                      "name": "symbol_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "next_open_symbol",
+                "query": {
+                  "datasetName": "f14a50e1",
+                  "fields": [
+                    {
+                      "name": "symbol",
+                      "expression": "`symbol`"
+                    },
+                    {
+                      "name": "symbol_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "disallowAll": true,
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "EMIM.AS"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Select ETF",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "symbol",
+                    "queryName": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70f58001118ac019ff305f0f7fd_symbol"
+                  },
+                  {
+                    "fieldName": "symbol",
+                    "queryName": "next_open_symbol"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "date-range",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70f58001118ac019ff305f0f7fd_market_date",
+                "query": {
+                  "datasetName": "95a45e97",
+                  "fields": [
+                    {
+                      "name": "market_date",
+                      "expression": "`market_date`"
+                    },
+                    {
+                      "name": "market_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70faa821b53b3ae3d3dec4d1749_market_date",
+                "query": {
+                  "datasetName": "069e0cef",
+                  "fields": [
+                    {
+                      "name": "market_date",
+                      "expression": "`market_date`"
+                    },
+                    {
+                      "name": "market_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "selection": {
+                "defaultSelection": {
+                  "range": {
+                    "dataType": "DATE",
+                    "min": {
+                      "value": "now-30d/d"
+                    },
+                    "max": {
+                      "value": "now/d"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Date Range",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "market_date",
+                    "queryName": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70f58001118ac019ff305f0f7fd_market_date"
+                  },
+                  {
+                    "fieldName": "market_date",
+                    "queryName": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70faa821b53b3ae3d3dec4d1749_market_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "select-currency",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70faa821b53b3ae3d3dec4d1749_currency_pair",
+                "query": {
+                  "datasetName": "069e0cef",
+                  "fields": [
+                    {
+                      "name": "currency_pair",
+                      "expression": "`currency_pair`"
+                    },
+                    {
+                      "name": "currency_pair_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Select Currency",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "currency_pair",
+                    "queryName": "dashboards/01f1f70f0c7415f1a569dd6f2f775579/datasets/01f1f70faa821b53b3ae3d3dec4d1749_currency_pair"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
